@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>💀 Contador de Hadas Muertas 💀</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blood: #cc0000;
+      --magic: #cc00ff;
+      --gold: #ffcc00;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: radial-gradient(ellipse at center, #1a0030 0%, #000008 80%);
+      min-height: 100vh;
+      font-family: 'Bangers', cursive;
+      color: white;
+      overflow: hidden;
+      color-scheme: dark;
+    }
+
+    /* ── Stars ── */
+    #stars-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Fairy graveyard ── */
+    #fairy-field {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    /* ── Main UI ── */
+    #ui {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .panel {
+      pointer-events: all;
+      background: rgba(4, 0, 18, 0.88);
+      border: 3px solid var(--magic);
+      border-radius: 22px;
+      padding: 28px 36px;
+      text-align: center;
+      max-width: 560px;
+      width: 93%;
+      backdrop-filter: blur(14px);
+      box-shadow:
+        0 0 50px rgba(180, 0, 255, 0.45),
+        inset 0 0 50px rgba(0, 0, 0, 0.5);
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 5vw, 3.2rem);
+      color: var(--magic);
+      text-shadow: 3px 3px 0 var(--blood), 7px 7px 0 rgba(180, 0, 0, 0.3);
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+
+    .tagline {
+      font-size: clamp(0.95rem, 2.5vw, 1.2rem);
+      color: var(--gold);
+      letter-spacing: 1px;
+      margin-bottom: 18px;
+    }
+
+    /* ── Setup ── */
+    .setup-label {
+      display: block;
+      font-size: 1.15rem;
+      color: #ddaaff;
+      margin-bottom: 8px;
+    }
+
+    input[type="time"] {
+      font-size: 2.8rem;
+      font-family: 'Bangers', cursive;
+      padding: 8px 24px;
+      background: #120025;
+      border: 3px solid var(--magic);
+      color: white;
+      border-radius: 14px;
+      letter-spacing: 4px;
+      outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      width: 100%;
+      text-align: center;
+    }
+
+    input[type="time"]:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 15px rgba(255, 200, 0, 0.4);
+    }
+
+    /* Chrome time input icons */
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+      opacity: 0.7;
+    }
+
+    .btn-massacre {
+      margin-top: 20px;
+      font-size: 1.9rem;
+      font-family: 'Bangers', cursive;
+      padding: 14px 0;
+      background: linear-gradient(135deg, #aa0000, #cc00ff);
+      border: none;
+      color: white;
+      border-radius: 16px;
+      cursor: pointer;
+      text-shadow: 2px 2px 0 #000;
+      box-shadow: 0 5px 28px rgba(180, 0, 255, 0.55);
+      transition: transform 0.15s, box-shadow 0.15s;
+      letter-spacing: 2px;
+      display: block;
+      width: 100%;
+    }
+
+    .btn-massacre:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 9px 35px rgba(180, 0, 255, 0.75);
+    }
+
+    .btn-massacre:active {
+      transform: translateY(1px);
+    }
+
+    /* ── Counter ── */
+    #counter-section { display: none; }
+
+    .mascot {
+      font-size: 5rem;
+      display: block;
+      animation: mascotSpin 0.6s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 22px rgba(204, 0, 255, 0.9));
+      margin-bottom: 2px;
+      line-height: 1;
+    }
+
+    @keyframes mascotSpin {
+      from { transform: rotate(-8deg) scale(1); }
+      to   { transform: rotate(8deg) scale(1.12); }
+    }
+
+    .death-count {
+      font-size: clamp(4.5rem, 12vw, 8rem);
+      color: var(--blood);
+      text-shadow: 0 0 20px #ff3333, 0 0 50px #ff0000, 4px 4px 0 #000;
+      line-height: 1;
+      animation: countBump 0.18s ease-out;
+    }
+
+    @keyframes countBump {
+      0%   { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+
+    .death-label {
+      font-size: 1.3rem;
+      color: #ffaaaa;
+      letter-spacing: 3px;
+      margin-top: 2px;
+      margin-bottom: 10px;
+    }
+
+    .funny-msg {
+      font-size: 0.98rem;
+      color: #aaffaa;
+      min-height: 26px;
+      font-family: 'Georgia', serif;
+      font-style: italic;
+      transition: opacity 0.4s;
+      line-height: 1.4;
+    }
+
+    .btn-reset {
+      margin-top: 14px;
+      font-size: 1rem;
+      font-family: 'Bangers', cursive;
+      padding: 7px 22px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      color: #ccc;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .btn-reset:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: white;
+    }
+
+    /* ── Dead fairies ── */
+    .dead-fairy {
+      position: absolute;
+      user-select: none;
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: fairyPop 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes fairyPop {
+      0% {
+        transform: rotate(0deg) scale(0) translateY(-25px);
+        opacity: 0;
+        filter: brightness(4) blur(2px);
+      }
+      55% {
+        transform: rotate(calc(var(--rot) * 1.15)) scale(1.25);
+        opacity: 1;
+        filter: brightness(1.6);
+      }
+      100% {
+        transform: rotate(var(--rot)) scale(1);
+        opacity: var(--op);
+        filter: brightness(1);
+      }
+    }
+
+    /* Flash on new death */
+    .flash {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 0, 0, 0.12);
+      pointer-events: none;
+      z-index: 5;
+      animation: flashOut 0.3s ease-out forwards;
+    }
+
+    @keyframes flashOut {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<div id="fairy-field"></div>
+
+<div id="ui">
+  <div class="panel">
+    <h1>💀 ¡MASACRE DE HADAS! 💀</h1>
+    <p class="tagline">Cada segundo que pasa... muere una hada ✨</p>
+
+    <!-- Setup -->
+    <div id="setup-section">
+      <label class="setup-label" for="start-time">⏰ Hora de inicio de la masacre:</label>
+      <input type="time" id="start-time" step="1" />
+      <button class="btn-massacre" onclick="iniciarMasacre()">
+        💀 ¡INICIAR LA MASACRE! 💀
+      </button>
+    </div>
+
+    <!-- Counter -->
+    <div id="counter-section">
+      <span class="mascot" id="mascot">🧚‍♀️💀</span>
+      <div class="death-count" id="death-count">0</div>
+      <div class="death-label">🪦 HADAS SACRIFICADAS 🪦</div>
+      <p class="funny-msg" id="funny-msg"></p>
+      <button class="btn-reset" onclick="reiniciar()">🔄 Reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ────────────────────────────────────────────
+   Stars canvas
+──────────────────────────────────────────── */
+(function () {
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    stars = Array.from({ length: 180 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.4 + 0.3,
+      phase: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.006 + 0.002,
+    }));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      s.phase += s.speed;
+      const alpha = (Math.sin(s.phase) + 1) / 2 * 0.75 + 0.05;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(230, 180, 255, ${alpha})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
+
+/* ────────────────────────────────────────────
+   Data
+──────────────────────────────────────────── */
+const MESSAGES = [
+  "Las hadas están rezando por tu alma... en vano.",
+  "El bosque llora. Tú, ni te inmutes. Eso dice mucho.",
+  "Peter Pan mandó una carta de reclamo formal.",
+  "Campanita definitivamente NO está bien.",
+  "El hada del ratón Pérez pidió vacaciones indefinidas.",
+  "Tinkerbell ha bloqueado tu número de teléfono.",
+  "Las hadas están organizando un sindicato.",
+  "El hada madrina ha presentado su renuncia.",
+  "Disney estudia demandarte personalmente.",
+  "Hay una escasez global de polvo de hadas.",
+  "Las sobrevivientes están en terapia grupal intensiva.",
+  "El Ministerio de Magia ha abierto una investigación.",
+  "Las hadas recomiendan no pedirles más deseos.",
+  "Cada luz parpadeante que ves... fue un hada.",
+  "Las estrellas están de luto esta noche.",
+  "Dumbledore está muy decepcionado contigo.",
+  "Los unicornios han presentado una queja formal.",
+  "El hada de los dientes se ha declarado en huelga.",
+  "El bosque encantado ha cerrado por duelo indefinido.",
+  "Las mariposas han jurado venganza.",
+  "Un duende encontró trabajo en la OIT por lo ocurrido.",
+  "Bambi pregunta: '¿por qué?'",
+  "Los elfos están considerando mudarse.",
+  "El país de Nunca Jamás ha declarado estado de emergencia.",
+  "Pinocho sigue vivo. Las hadas, no. Ironia pura.",
+];
+
+const MASCOTS = [
+  '🧚‍♀️💀', '💀🧚‍♀️', '🪦✨', '☠️🧚', '✨💀',
+  '🧚💀', '💀🧚‍♂️', '🧚‍♀️☠️', '🪦🧚', '💀✨',
+];
+
+const FAIRY_EMOJIS = ['🧚‍♀️', '🧚', '🧚‍♂️', '💀', '☠️', '🪦', '✝️', '💔', '👻'];
+
+/* ────────────────────────────────────────────
+   State
+──────────────────────────────────────────── */
+let deathCount   = 0;
+let countInterval = null;
+let msgCooldown  = false;
+
+/* ────────────────────────────────────────────
+   Set default time input to now
+──────────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', () => {
+  const now = new Date();
+  const hh  = String(now.getHours()).padStart(2, '0');
+  const mm  = String(now.getMinutes()).padStart(2, '0');
+  const ss  = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('start-time').value = `${hh}:${mm}:${ss}`;
+});
+
+/* ────────────────────────────────────────────
+   Core functions
+──────────────────────────────────────────── */
+function iniciarMasacre() {
+  const val = document.getElementById('start-time').value;
+  if (!val) { alert('¡Pon una hora para empezar la masacre!'); return; }
+
+  const parts   = val.split(':');
+  const hours   = parseInt(parts[0], 10);
+  const minutes = parseInt(parts[1], 10);
+  const seconds = parts[2] ? parseInt(parts[2], 10) : 0;
+
+  const now   = new Date();
+  const start = new Date();
+  start.setHours(hours, minutes, seconds, 0);
+
+  if (start > now) start.setDate(start.getDate() - 1);
+
+  deathCount = Math.max(0, Math.floor((now - start) / 1000));
+
+  document.getElementById('setup-section').style.display   = 'none';
+  document.getElementById('counter-section').style.display = 'block';
+
+  updateDisplay(false);
+  showInitialBurst(deathCount);
+
+  countInterval = setInterval(() => {
+    deathCount++;
+    updateDisplay(true);
+    spawnFairy();
+    flashScreen();
+  }, 1000);
+}
+
+function showInitialBurst(count) {
+  if (count <= 0) return;
+  const maxVisible = Math.min(count, 450);
+  let shown = 0;
+  const batchSize  = Math.max(1, Math.ceil(maxVisible / 40));
+  const batchDelay = Math.max(12, Math.floor(1800 / Math.ceil(maxVisible / batchSize)));
+
+  const t = setInterval(() => {
+    for (let i = 0; i < batchSize && shown < maxVisible; i++, shown++) {
+      spawnFairy(true);
+    }
+    if (shown >= maxVisible) clearInterval(t);
+  }, batchDelay);
+}
+
+function spawnFairy(instant = false) {
+  const field = document.getElementById('fairy-field');
+
+  if (field.children.length >= 650) {
+    field.removeChild(field.children[0]);
+  }
+
+  const size = Math.floor(Math.random() * 22 + 26);
+  const rot  = (Math.random() * 220 - 110).toFixed(1);
+  const op   = (Math.random() * 0.45 + 0.45).toFixed(2);
+  const x    = Math.random() * (window.innerWidth  - size * 2);
+  const y    = Math.random() * (window.innerHeight - size * 2);
+
+  const pick  = n => FAIRY_EMOJIS[Math.floor(Math.random() * n)];
+  const emoji = Math.random() > 0.4
+    ? pick(3)                       // living fairy
+    : FAIRY_EMOJIS[3 + Math.floor(Math.random() * 6)]; // death symbol
+
+  const el = document.createElement('span');
+  el.className = 'dead-fairy';
+  el.style.cssText = [
+    `left:${x}px`,
+    `top:${y}px`,
+    `font-size:${size}px`,
+    `--rot:${rot}deg`,
+    `--op:${op}`,
+    instant ? 'animation-duration:0.08s' : '',
+  ].join(';');
+  el.textContent = emoji;
+
+  field.appendChild(el);
+}
+
+function flashScreen() {
+  const el = document.createElement('div');
+  el.className = 'flash';
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+function updateDisplay(bump) {
+  const el = document.getElementById('death-count');
+  el.textContent = deathCount.toLocaleString('es-ES');
+
+  if (bump) {
+    el.style.animation = 'none';
+    void el.offsetHeight;
+    el.style.animation = 'countBump 0.18s ease-out';
+    document.getElementById('mascot').textContent =
+      MASCOTS[Math.floor(Math.random() * MASCOTS.length)];
+  }
+
+  if (!msgCooldown) {
+    const msgEl = document.getElementById('funny-msg');
+    msgEl.style.opacity = '0';
+    setTimeout(() => {
+      msgEl.textContent = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+      msgEl.style.opacity = '1';
+    }, 200);
+    msgCooldown = true;
+    setTimeout(() => { msgCooldown = false; }, 3500);
+  }
+}
+
+function reiniciar() {
+  clearInterval(countInterval);
+  countInterval = null;
+  deathCount    = 0;
+  msgCooldown   = false;
+
+  document.getElementById('fairy-field').innerHTML    = '';
+  document.getElementById('setup-section').style.display   = 'block';
+  document.getElementById('counter-section').style.display = 'none';
+  document.getElementById('funny-msg').textContent         = '';
+  document.getElementById('mascot').textContent            = '🧚‍♀️💀';
+
+  const now = new Date();
+  const hh  = String(now.getHours()).padStart(2, '0');
+  const mm  = String(now.getMinutes()).padStart(2, '0');
+  const ss  = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('start-time').value = `${hh}:${mm}:${ss}`;
+}
+</script>
+</body>
+</html>
